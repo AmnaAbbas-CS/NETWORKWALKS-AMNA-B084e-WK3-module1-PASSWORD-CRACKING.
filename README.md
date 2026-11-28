@@ -1,27 +1,26 @@
-
-<h1 align="center">🔐 Password Cracking with Networkwalks Tools</h1>
+<h1 align="center">🔐 Password Cracking with John the Ripper (JTR)</h1>
 <h3 align="center">Cybersecurity & Ethical Hacking Internship — Networkwalks Academy</h3>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Tool-Hash%20Calculator-red" />
-  <img src="https://img.shields.io/badge/Tool-Password%20Cracker-orange" />
+  <img src="https://img.shields.io/badge/Tool-John%20the%20Ripper-red" />
   <img src="https://img.shields.io/badge/Platform-Kali%20Linux-informational" />
+  <img src="https://img.shields.io/badge/Topic-Password%20Cracking-blueviolet" />
   <img src="https://img.shields.io/badge/Week-3-success" />
 </p>
 
 ---
 
 ## 📌 Project Overview
-This lab is Week 3, Project Module 2 of the Networkwalks Cybersecurity & Ethical Hacking internship. The task was to recover the password of a locked PDF file (`My Locked PDF1.pdf`) using Networkwalks' free browser-based **Hash Calculator** and **Password Cracker** tools — no installation required.
+This lab is Week 3, Project Module 1 of the Networkwalks Cybersecurity & Ethical Hacking internship. The task was to recover the password of a locked PDF file (`My Locked PDF1.pdf`) using **John the Ripper (JTR)**.
 
 ## 🎯 Objectives
-- Extract a `$pdf$` hash from a password-protected PDF using an in-browser tool
-- Run a dictionary attack against that hash using a wordlist
-- Recover the plaintext password and verify it opens the file
-- Compare browser-based cracking against CLI tools like John the Ripper
+- Extract a crackable hash from a password-protected PDF
+- Use John the Ripper to perform a dictionary attack against the hash
+- Recover the plaintext password and use it to open the file
+- Understand why weak passwords are easy to recover
 
 ## 💡 Purpose of the Lab
-This lab mirrors the logic of John the Ripper (Module 1) but entirely inside the browser — hashing every word in a wordlist and comparing it to the file's password hash. It reinforces that password cracking is really just systematic guessing, and that wordlist quality/size directly affects success and speed.
+Password-protected documents (PDF, ZIP, Office files) store their password as a **hash**, not as plain text. This lab demonstrates how a weak password's hash can be converted and cracked in seconds, reinforcing why strong, unique passwords matter in real-world security.
 
 ## 🖥️ Lab Configuration
 
@@ -29,85 +28,84 @@ This lab mirrors the logic of John the Ripper (Module 1) but entirely inside the
 |-------------------|-----------------------------------|
 | Host OS           | Windows 10 (8 GB RAM)             |
 | Hypervisor        | Oracle VirtualBox 7.2.20          |
-| VM                | Kali Linux 2026.3                 |
-| Browser           | Firefox (inside Kali VM)          |
+| Attacker VM       | Kali Linux 2026.3                 |
+| Network           | NatNetwork (10.0.0.0/24)          |
+| Kali IP           | 10.0.0.2/24 (Gateway 10.0.0.1)    |
 | Target file       | My Locked PDF1.pdf                |
 
-> Note: the task manual allows this lab on either Windows or Kali Linux since both tools run entirely in the browser. Completed inside Kali's Firefox.
+> Note: the instructor's manual describes this task on a Windows PC using JTR + Johnny GUI. I completed it on my Kali Linux VM instead, since JTR comes pre-installed there — this is explicitly listed as a valid alternative in the task manual.
 
 ## 🛠️ Setup Procedure
 
-**Step 1 — Extract the hash**
-Opened [Hash Calculator](https://networkwalks.com/hash-calculator/) → PDF tab → uploaded `My Locked PDF1.pdf` → hash generated locally in-browser (starts with `$pdf$...`).
-📸 *Screenshot: hash extracted* → `module2-step2-hash-extracted.png`
-
-**Step 2 — Attempt crack with built-in wordlist**
-Pasted the hash into [Password Cracker](https://networkwalks.com/password-cracker/), ran the built-in 100-password list first.
-Result: **no match** — the file's password wasn't in the default list.
-
-**Step 3 — Tried a larger wordlist (rockyou.txt)**
+**Step 1 — Move the target file into Kali**
 ```bash
-sudo apt install wordlists -y
-cd /usr/share/wordlists/
-sudo gunzip rockyou.txt
-```
-Uploaded `rockyou.txt` (~14 million entries) to the Password Cracker — the browser became very slow/unresponsive trying to hash that many entries client-side, so this approach was abandoned in favor of a targeted wordlist.
-
-**Step 4 — Cracked the hash locally with John the Ripper first**
-```bash
+cp "/media/sf_Downloads/My Locked PDF1.pdf" ~/Desktop/
 cd ~/Desktop
-pdf2john "My Locked PDF1.pdf" > pdf2.hash
-john pdf2.hash
-john --show pdf2.hash
 ```
-This revealed the real password directly, much faster than a full dictionary attack in-browser.
 
-**Step 5 — Built a targeted one-word wordlist and re-ran the Networkwalks tool**
+![Shared folder check](step2-shared-folder-check.png)
+
+**Step 2 — Extract the hash from the PDF**
 ```bash
-echo "good-luck" > mywordlist.txt
+pdf2john "My Locked PDF1.pdf" > pdf.hash
+cat pdf.hash
 ```
-Uploaded `mywordlist.txt` via **Upload wordlist (.txt)** → confirmed "Active: mywordlist.txt, 1 words" → clicked **START CRACKING**.
-📸 *Screenshot: cracking running* → `module2-step5-cracking-running.png`
-📸 *Screenshot: password cracked* → `module2-step6-password-cracked.png`
 
-**Step 6 — Verified by opening the PDF**
+![Hash extracted](step4-extract-hash.png)
+
+**Step 3 — Run John the Ripper**
 ```bash
+john pdf.hash
+```
+
+![John the Ripper running](step5-john-cracking.png)
+
+**Step 4 — Reveal the cracked password**
+```bash
+john --show pdf.hash
+```
+
+![Password revealed](step6-password-revealed.png)
+
+**Step 5 — Verify by opening the PDF**
+```bash
+sudo apt install evince -y
 evince "My Locked PDF1.pdf"
 ```
-Entered `good-luck` — file opened successfully.
-📸 *Screenshot: PDF unlocked* → `module2-step7-pdf-unlocked.png`
+Entered the cracked password when prompted — file opened successfully.
+
+![PDF unlocked](step8-pdf-unlocked.png)
 
 ## ✅ Lab Verification
 
-| Test                       | Tool/Command                        | Expected Result                     | Result |
-|-----------------------------|---------------------------------------|---------------------------------------|--------|
-| Hash extracted correctly    | Hash Calculator (PDF tab)             | Output starts with `$pdf$...`         | ✅ Pass |
-| Built-in wordlist attempt   | Password Cracker — built-in list      | May or may not match                  | ❌ No match (password not in default 100) |
-| Large wordlist attempt      | Password Cracker — rockyou.txt        | Match found, but may be slow          | ⚠️ Too slow in-browser, abandoned |
-| Targeted wordlist attempt   | Password Cracker — mywordlist.txt     | Match found instantly                 | ✅ Pass — `good-luck` |
-| PDF opens with password     | PDF viewer                            | File unlocks                          | ✅ Pass |
+| Test                          | Command                  | Expected Result                          | Result |
+|--------------------------------|---------------------------|--------------------------------------------|--------|
+| Hash extracted correctly       | `pdf2john file.pdf`       | Output starts with `$pdf$...`              | ✅ Pass |
+| Password cracked               | `john pdf.hash`           | John reports 1 password cracked            | ✅ Pass |
+| Password matches               | `john --show pdf.hash`    | Prints the plaintext password              | ✅ Pass — `password1` |
+| PDF opens with cracked password| Open PDF in viewer         | File unlocks, shows "Congratulations" page | ✅ Pass |
 
 ## 🧩 Problems Encountered & Solutions
 
 | Problem | Solution |
 |---|---|
-| Built-in 100-word list didn't contain the file's password | Needed a bigger or more targeted wordlist. |
-| Dragging `rockyou.txt` onto the browser opened it as a webpage instead of uploading it | Clicked the **"Upload wordlist (.txt)"** button directly (opens the OS file picker) instead of dragging the file onto the page. |
-| `rockyou.txt` (14M+ entries) froze/slowed the browser-based cracker | Switched approach: cracked the hash locally first with John the Ripper CLI, then uploaded a tiny one-word wordlist containing just the confirmed password — instant match. |
-| File picker defaulted to system folders with nothing visible | Saved the custom wordlist to `~/Desktop` so it appeared directly under the Desktop shortcut in the file picker, avoiding manual path typing. |
+| Confused Ubuntu's and Kali's shared folders — thought files should appear in both | VirtualBox shared folders are per-VM; the shared folder was only configured for Kali, pointing at the real Windows Downloads folder. Saved the PDF into the actual host Downloads folder so it appeared under `/media/sf_Downloads` in Kali. |
+| `cp` command failed with "missing destination file operand" | Filename had spaces; fixed by wrapping the full path in double quotes. |
+| `johnny` package not found via `apt` | Johnny GUI wasn't available in this Kali release's repos. Completed verification using the John CLI (`--show`) plus opening the PDF directly in `evince` instead. |
 
 ## 📚 What I Learned
-- Browser-based dictionary attacks follow the exact same logic as CLI tools like John the Ripper, just slower for very large wordlists
-- Wordlist size vs. speed is a real trade-off: huge "real-world" lists (rockyou.txt) are thorough but slow; targeted lists are instant but only work if you already have a good guess
-- A practical real-world workflow: use a fast local tool (John) to confirm a password, then verify with a second tool for added confidence
-- File upload dialogs are OS-native windows, separate from the browser tab — dragging a file onto a page is not the same as uploading it through a file input
+- The difference between **encryption** (reversible, needs a key) and **hashing** (one-way, used to verify passwords)
+- How `pdf2john` converts a protected document into a crackable hash format
+- How John the Ripper performs dictionary attacks against that hash
+- VirtualBox shared folders map to one real folder on the host — they're per-VM, not automatically shared across every VM
+- Why short, common passwords (like `password1`) are cracked almost instantly
 
 ## 🔒 Security & Ethical Use
-This exercise was performed only on a lab-provided test file for educational purposes. Password-cracking techniques and wordlists like rockyou.txt must only ever be used on systems/files you own or are explicitly authorized to test.
+This exercise was performed only on a lab-provided test file for educational purposes. Password cracking tools must only be used on systems/files you own or are authorized to test.
 
 ## 🔗 Tools & Resources
-- [Networkwalks Hash Calculator](https://networkwalks.com/hash-calculator/)
-- [Networkwalks Password Cracker](https://networkwalks.com/password-cracker/)
+- [John the Ripper — Openwall](https://www.openwall.com/john/)
+- [Johnny GUI](https://openwall.info/wiki/john/johnny)
 - [Networkwalks Academy](https://networkwalks.com)
 
 ## 👤 Author
@@ -117,5 +115,5 @@ This exercise was performed only on a lab-provided test file for educational pur
 
 **Project Information**
 - Program: Cybersecurity & Ethical Hacking — Networkwalks Academy
-- Week: 3 | Project: Module 2 — Password Cracking with Networkwalks Tools
-- Repository: `NETWORKWALKS-AMNA-<BATCH>-WK3-PM2-PASSWORD-CRACKING-NW-TOOLS`
+- Week: 3 | Project: Module 1 — Password Cracking with JTR
+- Repository: `NETWORKWALKS-AMNA-<BATCH>-WK3-PM1-PASSWORD-CRACKING-JTR`
